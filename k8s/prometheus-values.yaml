@@ -1,0 +1,40 @@
+server:
+  global:
+    scrape_interval: 15s
+  persistentVolume:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+alertmanager:
+  enabled: true
+  persistence:
+    enabled: false
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+kube-state-metrics:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: go-service
+        rules:
+          - alert: HighAnomalyRate
+            expr: sum(rate(anomalies_total[1m])) * 60 > 5
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Anomalies above 5 per minute"
+              description: "Anomaly rate is {{ $value | printf \"%.1f\" }} per minute"

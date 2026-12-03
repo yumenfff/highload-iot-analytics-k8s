@@ -1,0 +1,28 @@
+architecture: standalone
+auth:
+  enabled: false
+image:
+  registry: docker.io
+  repository: redis
+  tag: 7-alpine
+global:
+  security:
+    allowInsecureImages: true
+master:
+  command: ["redis-server"]
+  args: ["--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+  persistence:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  livenessProbe:
+    enabled: false
+  readinessProbe:
+    enabled: false
+  startupProbe:
+    enabled: false

@@ -1,0 +1,4 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/analyze,HTTPConnectionClosed('connection closed.'),11,2026-12-03T12:11:43Z,2026-12-03T12:18:22Z
+POST,/ingest,HTTPConnectionClosed('connection closed.'),313,2026-12-03T12:11:01Z,2026-12-03T12:18:51Z
+POST,/ingest,LocustBadStatusCode(code=502),2,2026-12-03T12:18:04Z,2026-12-03T12:18:04Z

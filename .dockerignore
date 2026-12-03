@@ -1,0 +1,5 @@
+.git
+.idea
+results
+loadtest
+*_test.go

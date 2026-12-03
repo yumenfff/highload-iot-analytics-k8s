@@ -1,0 +1,19 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    image: go-service:local
+    environment:
+      REDIS_ADDR: redis:6379
+      WINDOW_SIZE: "50"
+      Z_THRESHOLD: "2"
+    ports:
+      - "8080:8080"
+      - "6060:6060"
+    depends_on:
+      - redis

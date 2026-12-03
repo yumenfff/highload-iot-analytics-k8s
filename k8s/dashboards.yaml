@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-rps
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  rps.json: |
+    {
+      "title": "1. Load: RPS and replicas",
+      "uid": "go-rps",
+      "schemaVersion": 39,
+      "refresh": "5s",
+      "time": {"from": "now-15m", "to": "now"},
+      "panels": [
+        {"id": 1, "type": "timeseries", "title": "HTTP RPS by path", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum by (path) (rate(http_request_duration_seconds_count[1m]))", "legendFormat": "{{path}}"}]},
+        {"id": 2, "type": "timeseries", "title": "Events processed per second", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum(rate(events_processed_total[1m]))", "legendFormat": "events/s"}]},
+        {"id": 3, "type": "timeseries", "title": "Replicas (up targets)", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "count(up{job=\"kubernetes-pods\",namespace=\"highload\"} == 1)", "legendFormat": "replicas"}]},
+        {"id": 4, "type": "timeseries", "title": "CPU per pod (cores)", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"highload\",container=\"go-service\"}[1m]))", "legendFormat": "{{pod}}"}]}
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-latency
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  latency.json: |
+    {
+      "title": "2. Latency",
+      "uid": "go-latency",
+      "schemaVersion": 39,
+      "refresh": "5s",
+      "time": {"from": "now-15m", "to": "now"},
+      "panels": [
+        {"id": 1, "type": "timeseries", "title": "Latency p50 / p95 / p99 (/ingest), s", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [
+           {"expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{path=\"/ingest\"}[1m])))", "legendFormat": "p50"},
+           {"expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{path=\"/ingest\"}[1m])))", "legendFormat": "p95"},
+           {"expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{path=\"/ingest\"}[1m])))", "legendFormat": "p99"}]},
+        {"id": 2, "type": "timeseries", "title": "Latency p95 by path, s", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_bucket[1m])))", "legendFormat": "{{path}}"}]},
+        {"id": 3, "type": "timeseries", "title": "Cache hit / miss per second", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum by (result) (rate(analyze_cache_total[1m]))", "legendFormat": "{{result}}"}]}
+      ]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-anomaly
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  anomaly.json: |
+    {
+      "title": "3. Anomalies and analytics",
+      "uid": "go-anomaly",
+      "schemaVersion": 39,
+      "refresh": "5s",
+      "time": {"from": "now-15m", "to": "now"},
+      "panels": [
+        {"id": 1, "type": "timeseries", "title": "Anomalies per minute", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum(rate(anomalies_total[1m])) * 60", "legendFormat": "anomalies/min"}]},
+        {"id": 2, "type": "timeseries", "title": "Anomaly rate, % (last 200 events)", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "avg(anomaly_rate_percent)", "legendFormat": "anomaly rate"}]},
+        {"id": 3, "type": "timeseries", "title": "Smoothed CPU (rolling avg, window 50)", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "avg(smoothed_cpu)", "legendFormat": "smoothed cpu"}]},
+        {"id": 4, "type": "gauge", "title": "Forecast accuracy, %", "gridPos": {"x": 12, "y": 8, "w": 6, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "avg(forecast_accuracy_percent)"}]},
+        {"id": 5, "type": "stat", "title": "Dropped events", "gridPos": {"x": 18, "y": 8, "w": 6, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"expr": "sum(events_dropped_total)"}]}
+      ]
+    }
